@@ -46,6 +46,7 @@ def buat_file_awal():
     buat_file(FILE_PEMBAYARAN, HEADER_PEMBAYARAN, [])
 
 
+#DEF BANTU
 # fungsi baca csv jadi dataframe
 def baca(namafile):
     try:
@@ -60,12 +61,18 @@ def baca(namafile):
 def simpan(df, namafile):
     df.to_csv(namafile, index=False)
 
+def bersihkan_layar():
+    os.system("cls" if os.name == "nt" else "clear")
+
+def tunggu():
+    input("\nTekan Enter untuk lanjut...")
 
 def garis(panjang=70):
     print("-" * panjang)
 
 
 def judul(teks):
+    bersihkan_layar()
     print("\n" + "=" * 70)
     print(teks.center(70))
     print("=" * 70)
@@ -86,9 +93,10 @@ def input_wajib(pertanyaan):
         print("Input tidak boleh kosong!")
 
 
-# fungsi pilihan fitur
-def pilih_nomor(pertanyaan, jumlah):
+def pilih_nomor(pertanyaan, jumlah, boleh_batal=False):
     pilihan = input(pertanyaan).strip()
+    if boleh_batal and pilihan == "0":
+        return -2                      
     if pilihan.isdigit() and 1 <= int(pilihan) <= jumlah:
         return int(pilihan) - 1
     print("Pilihan tidak valid!")
@@ -379,12 +387,15 @@ def menu_tagihan(id_pel):
 
         if pilihan == "1":
             bayar_tagihan(id_pel)
+            tunggu()
         elif pilihan == "2":
             riwayat_pembayaran(id_pel)
+            tunggu()
         elif pilihan == "3":
             kembali = True
         else:
             print("Pilihan tidak valid!")
+            tunggu()
 
 
 # pilih paket
@@ -404,108 +415,23 @@ def pilih_paket(id_pel):
         return
 
     tampil_paket(paket)
-    nomor = pilih_nomor("Pilih nomor paket: ", len(paket))
-    if nomor == -1:
-        return
-
-    tanggal, bulan, tahun = waktu_sekarang()
-    pelanggan.at[p, "id_paket"] = paket.iloc[nomor]["id_paket"]
-    pelanggan.at[p, "tanggal_berakhir"] = tanggal      # tanggal daftar paket = patokan jatuh tempo
-    simpan(pelanggan, FILE_PELANGGAN)
-    buat_tagihan(id_pel)
-
-    print("Anda memilih", paket.iloc[nomor]["nama_paket"])
-    print("Tagihan sudah dibuat. Bayar di menu Lihat Tagihan agar layanan aktif",
-          MASA_AKTIF, "hari.")
-
-#ganti password pelanggan
-def ganti_password(id_pel):
-    judul("GANTI PASSWORD")
-    pelanggan = baca(FILE_PELANGGAN)
-    i = cari_index(pelanggan, "id_pelanggan", id_pel)
-
-    lama = input("Password lama: ").strip()
-    if lama != pelanggan.iloc[i]["password"]:
-        print("Password lama salah!")
-        return
-
-    baru = input("Password baru (min 6 karakter): ").strip()
-    if len(baru) < 6 or baru == lama:
-        print("Password baru minimal 6 karakter dan tidak boleh sama dengan yang lama!")
-        return
-
-    pelanggan.at[i, "password"] = baru                     
-    simpan(pelanggan, FILE_PELANGGAN)
-    print("Password berhasil diubah!")
-
-#upgrade paket
-def ganti_paket(id_pel):
-    judul("UPGRADE / GANTI PAKET")
-    pelanggan = baca(FILE_PELANGGAN)
-    paket = baca(FILE_PAKET)
-    p = cari_index(pelanggan, "id_pelanggan", id_pel)
-
-    tampil_paket(paket)
-    k_lama = cari_index(paket, "id_paket", pelanggan.iloc[p]["id_paket"])
-    if k_lama != -1:
-        print("Paket Anda sekarang:", paket.iloc[k_lama]["nama_paket"])
-    else:
-        print("Paket Anda sekarang:", pelanggan.iloc[p]["id_paket"])
-    nomor = pilih_nomor("Pilih nomor paket baru: ", len(paket))
-    if nomor == -1:
-        return
-
-    id_baru = paket.iloc[nomor]["id_paket"]
-    harga_baru = paket.iloc[nomor]["harga"]
-    if id_baru == pelanggan.iloc[p]["id_paket"]:
-        print("Anda sudah memakai paket ini.")
-        return
-
-    pelanggan.at[p, "id_paket"] = id_baru
-    simpan(pelanggan, FILE_PELANGGAN)
-
-    # Hitung yang sudah dibayar bulan ini, lalu cari tagihan belum lunas
-    tanggal, bulan, tahun = waktu_sekarang()
-    bayar = baca(FILE_PEMBAYARAN)
-
-    total_lunas = 0
-    index_belum = -1
-    for i in range(len(bayar)):
-        if (bayar.iloc[i]["id_pelanggan"] == id_pel and
-                bayar.iloc[i]["bulan"] == bulan and
-                bayar.iloc[i]["tahun"] == tahun):
-            if bayar.iloc[i]["status"] == "Lunas":
-                total_lunas = total_lunas + int(bayar.iloc[i]["nominal"])
-            else:
-                index_belum = i
-
-    selisih = int(harga_baru) - total_lunas      # harga paket baru - yang sudah dibayar
-
-    if selisih > 0:
-        if index_belum != -1:
-            bayar.at[index_belum, "id_paket"] = id_baru
-            bayar.at[index_belum, "nominal"] = str(selisih)
+    while True:
+        nomor = pilih_nomor("Pilih nomor paket (0 = batal): ", len(paket), True)
+        if nomor == -2:
+            print("Dibatalkan.")
+            return
+        if nomor == -1:
+            continue
         else:
-            tagihan_selisih = {
-                "id_tagihan": buat_id("TGH", bayar, "id_tagihan"),
-                "id_pelanggan": id_pel,
-                "bulan": bulan,
-                "tahun": tahun,
-                "id_paket": id_baru,
-                "nominal": str(selisih),
-                "status": "Belum Lunas",
-                "tanggal_bayar": "-",
-            }
-            bayar = tambah_baris(bayar, tagihan_selisih)
-        print("Tagihan bulan ini disesuaikan. Selisih yang harus dibayar:",
-              format_rupiah(selisih))
-    elif index_belum != -1:
-        bayar = bayar.drop(index_belum).reset_index(drop=True)
-        print("Tagihan belum lunas bulan ini dibatalkan (pembayaran sebelumnya sudah cukup).")
-    simpan(bayar, FILE_PEMBAYARAN)
-
-    print("Paket berhasil diganti ke", paket.iloc[nomor]["nama_paket"])
-
+            tanggal, bulan, tahun = waktu_sekarang()
+            pelanggan.at[p, "id_paket"] = paket.iloc[nomor]["id_paket"]
+            pelanggan.at[p, "tanggal_berakhir"] = tanggal      # tanggal daftar paket = patokan jatuh tempo
+            simpan(pelanggan, FILE_PELANGGAN)
+            buat_tagihan(id_pel)
+            print("Anda memilih", paket.iloc[nomor]["nama_paket"])
+            print("Tagihan sudah dibuat. Bayar di menu Lihat Tagihan agar layanan aktif",
+                MASA_AKTIF, "hari.")
+            break
 
 # fungsi bayar tagihan
 def bayar_tagihan(id_pel):
@@ -578,18 +504,22 @@ def ganti_paket(id_pel):
 
     tampil_paket(paket)
     print("Paket Anda sekarang:", ambil_nama_paket(id_lama))
-    nomor = pilih_nomor("Pilih nomor paket baru: ", len(paket))
-    if nomor == -1:
-        return
-
-    id_baru = paket.iloc[nomor]["id_paket"]
-    harga_baru = paket.iloc[nomor]["harga"]
-    if id_baru == id_lama:
-        print("Anda sudah memakai paket ini.")
-        return
-
-    pelanggan.at[p, "id_paket"] = id_baru
-    simpan(pelanggan, FILE_PELANGGAN)
+    while True:
+        nomor = pilih_nomor("Pilih nomor paket baru (0 = batal): ", len(paket), True)
+        if nomor == -2:
+            print("Dibatalkan.")
+            return
+        if nomor == -1:
+            continue
+        id_baru = paket.iloc[nomor]["id_paket"]
+        harga_baru = paket.iloc[nomor]["harga"]
+        if id_baru == id_lama:
+            print("Anda sudah memakai paket ini.")
+            continue
+        else:
+            pelanggan.at[p, "id_paket"] = id_baru
+            simpan(pelanggan, FILE_PELANGGAN)
+            break
 
     # tagihan yang belum lunas ikut pindah ke paket baru
     bayar = baca(FILE_PEMBAYARAN)
@@ -642,14 +572,18 @@ def menu_layanan(id_pel):
 
         if pilihan == "1":
             pilih_paket(id_pel)
+            tunggu()
         elif pilihan == "2":
             ganti_paket(id_pel)
+            tunggu()
         elif pilihan == "3":
             berhenti_langganan(id_pel)
+            tunggu()
         elif pilihan == "4":
             kembali = True
         else:
             print("Pilihan tidak valid!")
+            tunggu()
 
 
 # ganti password pelanggan
@@ -717,14 +651,17 @@ def menu_pelanggan(id_pel):
             menu_layanan(id_pel)
         elif pilihan == "3":
             ganti_password(id_pel)
+            tunggu()
         elif pilihan == "4":
             if hapus_akun(id_pel):
                 aktif = False
+                tunggu()
         elif pilihan == "5":
             print("Anda sudah logout.")
             aktif = False
         else:
             print("Pilihan tidak valid!")
+            tunggu()
 
 # FITUR ADMIN
 
@@ -789,9 +726,14 @@ def ubah_paket():
     judul("UBAH PAKET")
     paket = baca(FILE_PAKET)
     tampil_paket(paket)
-    nomor = pilih_nomor("Pilih nomor paket: ", len(paket))
-    if nomor == -1:
-        return
+    while True:
+        nomor = pilih_nomor("Pilih nomor paket (0 = batal): ", len(paket), True)
+        if nomor == -2:
+            print("Dibatalkan.")
+            return
+        if nomor == -1:
+            continue
+        break
 
     print("Kosongkan (Enter) jika tidak ingin mengubah.")
     nama = input("Nama baru: ").strip()
@@ -815,9 +757,14 @@ def hapus_paket():
     paket = baca(FILE_PAKET)
     pelanggan = baca(FILE_PELANGGAN)
     tampil_paket(paket)
-    nomor = pilih_nomor("Pilih nomor paket: ", len(paket))
-    if nomor == -1:
-        return
+    while True:
+        nomor = pilih_nomor("Pilih nomor paket (0 = batal): ", len(paket), True)
+        if nomor == -2:
+            print("Dibatalkan.")
+            return
+        if nomor == -1:
+            continue
+        break
 
     id_paket = paket.iloc[nomor]["id_paket"]
     if id_paket in pelanggan["id_paket"].values:
@@ -848,16 +795,21 @@ def menu_paket():
 
         if pilihan == "1":
             tampil_paket(baca(FILE_PAKET))
+            tunggu()
         elif pilihan == "2":
             tambah_paket()
+            tunggu()
         elif pilihan == "3":
             ubah_paket()
+            tunggu()
         elif pilihan == "4":
             hapus_paket()
+            tunggu()
         elif pilihan == "5":
             selesai = True
         else:
             print("Pilihan tidak valid!")
+            tunggu()
 
 # fungsi lihat daftar pelanggan
 def lihat_semua_pelanggan():
@@ -1098,6 +1050,7 @@ def cari_pelanggan():
 
     if len(hasil) == 0:
         print("Pelanggan tidak ditemukan.")
+        tunggu()
         return
 
     nomor = 0
@@ -1109,6 +1062,7 @@ def cari_pelanggan():
                   f"{pelanggan.iloc[i]['nama']} | {pelanggan.iloc[i]['username']}")
         nomor = pilih_nomor("Pilih nomor pelanggan: ", len(hasil))
         if nomor == -1:
+            tunggu()
             return
 
     id_pel = pelanggan.iloc[hasil[nomor]]["id_pelanggan"]
@@ -1150,19 +1104,25 @@ def menu_admin(username):
             menu_paket()
         elif pilihan == "2":
             lihat_semua_pelanggan()
+            tunggu()
         elif pilihan == "3":
             status_pembayaran()
+            tunggu()
         elif pilihan == "4":
             cari_pelanggan()
+            tunggu()
         elif pilihan == "5":
             rekap_pendapatan()
+            tunggu()
         elif pilihan == "6":
             ganti_password_admin(username)
+            tunggu()
         elif pilihan == "7":
             print("Admin logout.")
             aktif = False
         else:
             print("Pilihan tidak valid!")
+            tunggu()
 
 
 # NAVIGASI UTAMA
@@ -1182,15 +1142,20 @@ def menu_login():
             if username != "":
                 menu_admin(username)
                 kembali = True
+            else:
+                tunggu()
         elif pilihan == "2":
             id_pel = login_pelanggan()
             if id_pel != "":
                 menu_pelanggan(id_pel)
                 kembali = True
+            else:
+                tunggu()
         elif pilihan == "3":
             kembali = True
         else:
             print("Pilihan tidak valid!")
+            tunggu()
 
 
 def main():
@@ -1206,6 +1171,7 @@ def main():
 
         if pilihan == "1":
             registrasi()
+            tunggu()
         elif pilihan == "2":
             menu_login()
         elif pilihan == "3":
@@ -1213,6 +1179,7 @@ def main():
             berjalan = False
         else:
             print("Pilihan tidak valid!")
+            tunggu()
 
 
 main()

@@ -1,2 +1,4 @@
 id_pelanggan,username,password,nama,alamat,no_hp,id_paket,tanggal_daftar,tanggal_berakhir
-PLG01,irham,irham123,M. Ihsan Irhami,Jember,0877493939283,PKT02,2026-11-22,2026-12-22
+PLG01,irham,irham12,M. Ihsan Irhami,Jember,0877493939283,-,2026-11-22,-
+PLG02,rehan,rehan123,Rehan Satria,Jember,09876554333455,PKT01,2026-11-26,2026-12-26
+PLG03,ramzy,ramzy123,Ramzy,Jember,08765354366,-,2026-11-26,-

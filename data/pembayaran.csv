@@ -1,2 +1,3 @@
 id_tagihan,id_pelanggan,bulan,tahun,id_paket,nominal,status,tanggal_bayar
 TGH01,PLG01,11,2026,PKT02,150000,Lunas,2026-11-22
+TGH02,PLG02,11,2026,PKT01,100000,Lunas,2026-11-26
