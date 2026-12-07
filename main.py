@@ -1231,5 +1231,15 @@ def main():
             print("Pilihan tidak valid!")
             tunggu()
 
-
+print("""
+ ____  _ _ _ _                _   _      _
+| __ )(_) | (_)_ __   __ _   | \\ | | ___| |_
+|  _ \\| | | | | '_ \\ / _` |  |  \\| |/ _ \\ __|
+| |_) | | | | | | | | (_| |  | |\\  |  __/ |_
+|____/|_|_|_|_|_| |_|\\__, |  |_| \\_|\\___|\\__|
+                     |___/
+""")
+print("Sistem Manajemen Tagihan RT/RW Net".center(50))
+print("=" * 70)
+input("\nTekan Enter untuk mulai...")
 main()
