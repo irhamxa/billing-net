@@ -701,6 +701,52 @@ def ganti_password_admin(username):
     simpan(admin, FILE_ADMIN)
     print("Password admin berhasil diubah!")
 
+# proyeksi pendaptan
+def proyeksi_pendapatan():
+    judul("PROYEKSI PENDAPATAN")
+    pelanggan = baca(FILE_PELANGGAN)
+    paket = baca(FILE_PAKET)
+
+    aktif = pelanggan[pelanggan["id_paket"] != "-"]
+    gabung = pd.merge(aktif, paket, on="id_paket", how="left")
+
+    if len(gabung) == 0:
+        print("Belum ada pelanggan aktif.")
+        return
+
+    pendapatan_kini = gabung["harga"].astype(int).sum()
+    rata_rata = pendapatan_kini / len(gabung)
+
+    print("Pelanggan aktif         :", len(gabung))
+    print("Pendapatan bulanan saat ini:", format_rupiah(pendapatan_kini))
+    print("Rata-rata per pelanggan :", format_rupiah(int(rata_rata)))
+
+    while True:
+        tambah = input("\nAsumsi tambahan pelanggan baru per bulan: ").strip()
+        if tambah.isdigit():
+            tambah = int(tambah)
+            break
+        print("Masukkan angka!")
+
+    while True:
+        bulan = input("Proyeksi berapa bulan ke depan (1-24): ").strip()
+        if bulan.isdigit() and 1 <= int(bulan) <= 24:
+            bulan = int(bulan)
+            break
+        print("Masukkan angka 1 sampai 24!")
+
+    print(f"\n{'Bulan':<8}{'Pelanggan':<12}{'Pendapatan':<16}")
+    garis(36)
+    jumlah = len(gabung)
+    total = 0
+    for b in range(1, bulan + 1):
+        jumlah = jumlah + tambah
+        uang = int(jumlah * rata_rata)
+        total = total + uang
+        print(f"{b:<8}{jumlah:<12}{format_rupiah(uang):<16}")
+    garis(36)
+    print("Total proyeksi:", format_rupiah(total))
+
 
 # tambah paket
 def tambah_paket():
@@ -1096,8 +1142,9 @@ def menu_admin(username):
         print("[3] Status Pembayaran Pelanggan (Lunas / Belum Lunas)")
         print("[4] Cari Pelanggan (Berhentikan / Hapus)")
         print("[5] Rekap Pendapatan")
-        print("[6] Ganti Password Admin")
-        print("[7] Logout")
+        print("[6] Proyeksi Pendapatan")
+        print("[7] Ganti Password Admin")
+        print("[8] Logout")
         pilihan = input("Pilih menu: ").strip()
 
         if pilihan == "1":
@@ -1115,9 +1162,12 @@ def menu_admin(username):
             rekap_pendapatan()
             tunggu()
         elif pilihan == "6":
-            ganti_password_admin(username)
+            proyeksi_pendapatan()
             tunggu()
         elif pilihan == "7":
+            ganti_password_admin(username)
+            tunggu()
+        elif pilihan == "8":
             print("Admin logout.")
             aktif = False
         else:
