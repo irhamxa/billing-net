@@ -260,7 +260,7 @@ def registrasi():
             break
 
     while True:
-        password = input("Password (min 6 karakter): ")
+        password = input("Password (min 6 karakter): ").strip()
         if len(password) >= 6:
             break
         print("Password minimal 6 karakter!")
@@ -655,7 +655,7 @@ def menu_pelanggan(id_pel):
         elif pilihan == "4":
             if hapus_akun(id_pel):
                 aktif = False
-                tunggu()
+            tunggu()
         elif pilihan == "5":
             print("Anda sudah logout.")
             aktif = False
